@@ -219,42 +219,53 @@ local function build_body_cols(vm, max_chars_per_col)
     local total_tokens = 0
     for _, l in ipairs(lines) do total_tokens = total_tokens + #tokenize_with_punct(l) end
 
-    if vm.kind == "ci" or total_tokens > 48 or #lines > 6 then
-        local cap = math.min(max_chars_per_col, 16)
-        return build_ci_cols(lines, cap), true
-    end
-
-    local raw_cols = {}
-    if #lines == 2 then
+    -- 1. Very short poems / short ci (<= 44 chars, e.g. 絕句 & 短小令):
+    --    split at every clause punctuation so each clause gets its own column (4-6 cols)
+    if total_tokens <= 44 and #lines ~= 4 then
+        local cols = {}
         for _, l in ipairs(lines) do
             local buf = {}
             for _, tok in ipairs(tokenize_with_punct(l)) do
                 buf[#buf + 1] = tok
-                if tok.punct == "，" or tok.punct == "。" or tok.punct == "？" or tok.punct == "！" then
-                    raw_cols[#raw_cols + 1] = buf
+                if tok.punct then
+                    cols[#cols + 1] = buf
                     buf = {}
                 end
             end
-            if #buf > 0 then raw_cols[#raw_cols + 1] = buf end
+            if #buf > 0 then cols[#cols + 1] = buf end
         end
-    else
-        for _, l in ipairs(lines) do
-            raw_cols[#raw_cols + 1] = tokenize_with_punct(l)
-        end
+        if #cols >= 3 then return cols, false end
     end
 
-    local cols = {}
-    for _, toks in ipairs(raw_cols) do
-        local i = 1
-        while i <= #toks do
-            local chunk = {}
-            local stop = math.min(#toks, i + max_chars_per_col - 1)
-            for k = i, stop do chunk[#chunk + 1] = toks[k] end
-            cols[#cols + 1] = chunk
-            i = stop + 1
+    -- 2. 4-line poems (4-line 絕句 or 4-couplet 律詩): 4 balanced columns
+    if #lines == 4 and total_tokens <= 68 then
+        local cols = {}
+        for _, l in ipairs(lines) do
+            cols[#cols + 1] = tokenize_with_punct(l)
         end
+        return cols, false
     end
-    return cols, false
+
+    -- 3. 2-couplet 絕句 returned as 2 strings: split at punctuation -> 4 columns
+    if #lines == 2 and total_tokens <= 48 then
+        local cols = {}
+        for _, l in ipairs(lines) do
+            local buf = {}
+            for _, tok in ipairs(tokenize_with_punct(l)) do
+                buf[#buf + 1] = tok
+                if tok.punct then
+                    cols[#cols + 1] = buf
+                    buf = {}
+                end
+            end
+            if #buf > 0 then cols[#cols + 1] = buf end
+        end
+        return cols, false
+    end
+
+    -- 4. Longer ci / ancient poems: flow at up to 16 chars/col, breaking at sentence/comma boundaries
+    local cap = math.min(max_chars_per_col, 16)
+    return build_ci_cols(lines, cap), true
 end
 
 local function vseal(font_file, label, fg, bg, font_sz)
