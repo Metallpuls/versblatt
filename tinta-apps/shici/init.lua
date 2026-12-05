@@ -5,10 +5,10 @@ local View = require("apps/shici/view")
 
 local overlay_open = false
 
-local function fetch_short_entry(ctx, kind, base_url, seed)
+local function fetch_short_entry(ctx, kind, base_url, seed, fchar, fauthor)
     local best, last_err = nil, "unreachable"
     for i = 1, 3 do
-        local url = Logic.url_for(kind, base_url, (seed or 0) + i)
+        local url = Logic.url_for(kind, base_url, (seed or 0) + i, fchar, fauthor)
         local body, err = ctx.net.get_json(url)
         if not body then
             last_err = err or "unreachable"
@@ -55,7 +55,7 @@ return {
     names = { en = "Versblatt · 墨箋", pt = "Versblatt · 墨箋" },
     short = "墨箋",
     description = Strings.en.description,
-    version = 3,
+    version = 4,
     api = 1,
     sizes = { "4x4", "4x2", "2x4" },
     net = true,
@@ -68,6 +68,8 @@ return {
               { value = "huiwen", label = "匯文明朝體" },
               { value = "noto",   label = "思源宋體" },
           } },
+        { key = "filter_char", label = Strings.en.set_char, type = "text", default = "" },
+        { key = "filter_author", label = Strings.en.set_author, type = "text", default = "" },
         { key = "tz_offset", label = Strings.en.set_tz, type = "number", default = Logic.DEFAULT_TZ, min = -12, max = 14 },
         { key = "url", label = Strings.en.set_url, type = "url", default = Logic.DEFAULT_URL },
     },
@@ -83,11 +85,23 @@ return {
         if not Logic.needs_refresh(cached, now, tz) then
             return done(true)
         end
-        if not ctx.net then return done(false, "unreachable") end
 
         local info = Logic.slot_info(now, tz)
-        local entry, err = fetch_short_entry(ctx, info.kind, ctx.settings:get("url"), now)
-        if not entry then return done(false, err) end
+        if not ctx.net then
+            if not cached then
+                save_and_notify(ctx, Logic.fallback_entry(info.kind, now), info.slot, info.kind, info.period, now, false)
+            end
+            return done(false, "unreachable")
+        end
+
+        local entry, err = fetch_short_entry(ctx, info.kind, ctx.settings:get("url"), now,
+            ctx.settings:get("filter_char"), ctx.settings:get("filter_author"))
+        if not entry then
+            if not cached then
+                save_and_notify(ctx, Logic.fallback_entry(info.kind, now), info.slot, info.kind, info.period, now, false)
+            end
+            return done(false, err)
+        end
 
         save_and_notify(ctx, entry, info.slot, info.kind, info.period, now, true)
         done(true)
@@ -97,7 +111,12 @@ return {
         local now = ctx.now()
         local tz = Logic.tz(ctx.settings:get("tz_offset"))
         local fk = ctx.settings:get("font")
-        local vm = Logic.view_model(ctx.cache:get(), now, tz, fk)
+        local cached = ctx.cache:get()
+        if not cached then
+            local info = Logic.slot_info(now, tz)
+            cached = Logic.fallback_entry(info.kind, now)
+        end
+        local vm = Logic.view_model(cached, now, tz, fk, ctx.data:get("favorites"))
         return View.widget(ctx, size, box, vm)
     end,
 
@@ -106,21 +125,32 @@ return {
             local now = ctx.now()
             local tz = Logic.tz(ctx.settings:get("tz_offset"))
             local fk = ctx.settings:get("font")
-            local vm = Logic.view_model(ctx.cache:get(), now, tz, fk)
+            local cached = ctx.cache:get()
+            if not cached then
+                local info = Logic.slot_info(now, tz)
+                cached = Logic.fallback_entry(info.kind, now)
+                save_and_notify(ctx, cached, info.slot, info.kind, info.period, now, false)
+            end
+            local favs = ctx.data:get("favorites") or {}
+            local vm = Logic.view_model(cached, now, tz, fk, favs)
 
             local function fetch_now(target_kind)
+                local info = Logic.slot_info(now, tz)
+                local period = target_kind == "ci" and "pm" or "am"
                 if not ctx.net then
                     ctx.toast(ctx.i18n.t("net_err"))
+                    save_and_notify(ctx, Logic.fallback_entry(target_kind, now + math.random(1, 9)), info.slot, target_kind, period, now, false)
+                    overlay_open = false
+                    ctx.redraw()
                     return
                 end
                 ctx.toast(ctx.i18n.t("loading"))
-                local info = Logic.slot_info(now, tz)
-                local entry, err = fetch_short_entry(ctx, target_kind, ctx.settings:get("url"), now)
+                local entry, err = fetch_short_entry(ctx, target_kind, ctx.settings:get("url"), now + math.random(1, 9),
+                    ctx.settings:get("filter_char"), ctx.settings:get("filter_author"))
                 if not entry then
-                    ctx.toast(ctx.i18n.t("net_err") .. " (" .. tostring(err) .. ")")
-                    return
+                    ctx.toast(ctx.i18n.t("net_err"))
+                    entry = Logic.fallback_entry(target_kind, now + math.random(1, 9))
                 end
-                local period = target_kind == "ci" and "pm" or "am"
                 save_and_notify(ctx, entry, info.slot, target_kind, period, now, false)
                 overlay_open = false
                 ctx.redraw()
@@ -133,6 +163,16 @@ return {
                     ctx.settings:set("font", Logic.next_font_key(fk))
                     ctx.redraw()
                 end,
+                toggle_fav = function()
+                    local next_favs, added = Logic.toggle_fav(favs, cached)
+                    ctx.data:set("favorites", next_favs)
+                    ctx.toast(ctx.i18n.t(added and "fav_added" or "fav_removed"))
+                    ctx.redraw()
+                end,
+                open_favs = function()
+                    overlay_open = false
+                    ctx.open("favorites")
+                end,
                 toggle_overlay = function()
                     overlay_open = not overlay_open
                     ctx.redraw()
@@ -142,6 +182,25 @@ return {
                     ctx.back()
                 end,
             }, overlay_open)
+        end,
+
+        favorites = function(ctx, args, box)
+            local favs = ctx.data:get("favorites") or {}
+            return View.favorites_screen(ctx, box, favs, function(picked)
+                local now = ctx.now()
+                local tz = Logic.tz(ctx.settings:get("tz_offset"))
+                local info = Logic.slot_info(now, tz)
+                local k = picked.kind or info.kind
+                local period = k == "ci" and "pm" or "am"
+                save_and_notify(ctx, {
+                    id = picked.id,
+                    title = picked.title,
+                    content = picked.content,
+                    author = picked.author,
+                    dynasty = picked.dynasty,
+                }, info.slot, k, period, now, false)
+                ctx.back()
+            end)
         end,
     },
 }

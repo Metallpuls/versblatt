@@ -293,13 +293,17 @@ local function build_book_frame(ctx, w, h, vm, fg, bg, is_large)
     local inner_w = w - 2 * (outer_b + gap_b + inner_b)
     local inner_h = h - 2 * (outer_b + gap_b + inner_b)
 
-    -- 1. Left column (農曆月 + 印章)
+    -- 1. Left column (農曆月 · 節氣 + 印章)
     local left_w = is_large and T.px(54) or T.px(42)
     local seal_txt = vm.kind == "ci" and "暮詞" or "朝詩"
     local seal_w = vseal(font_file, seal_txt, fg, bg, is_large and T.fpx(19) or T.fpx(16))
-    local lm_chars = utf8_chars(vm.lunar_month or "")
-    local lm_sz = is_large and T.fpx(19) or T.fpx(16)
-    local lm_col = #lm_chars > 0 and vcol_plain(font_file, lm_chars, lm_sz, left_w - T.px(8), lm_sz + T.px(4), false, fg, T.px(2)) or ui.space(1, 1)
+    local lm_str = vm.lunar_month or ""
+    if vm.solar_term and vm.solar_term ~= "" then
+        lm_str = lm_str ~= "" and (lm_str .. " " .. vm.solar_term) or vm.solar_term
+    end
+    local lm_chars = utf8_chars(lm_str)
+    local lm_sz = is_large and T.fpx(18) or T.fpx(15)
+    local lm_col = #lm_chars > 0 and vcol_plain(font_file, lm_chars, lm_sz, left_w - T.px(8), lm_sz + T.px(4), false, fg, T.px(1)) or ui.space(1, 1)
     local lm_h = lm_col:getSize().h
     local seal_h = seal_w:getSize().h
     local left_pad_y = T.px(20)
@@ -528,14 +532,18 @@ function M.screen(ctx, box, vm, actions, overlay_open)
             align = "center", valign = "center", on_tap = actions.cycle_font,
             child = stext(font_file, vm.font_label or "字體", T.fpx(18), true, btn_w - T.px(4), Draw.BLACK) },
     }, T.px(6))
-    local half_w = math.floor((ov_w - T.px(20) - T.px(6)) / 2)
+    local half_w = math.floor((ov_w - T.px(20) - T.px(12)) / 3)
+    local fav_label = vm.is_fav and t("btn_faved") or t("btn_fav")
     local row2 = ui.hstack({
+        ui.box{ w = half_w, h = btn_h, border = T.BORDER, radius = T.px(3), bg = vm.is_fav and Draw.BLACK or Draw.WHITE,
+            align = "center", valign = "center", on_tap = actions.toggle_fav,
+            child = stext(font_file, fav_label, T.fpx(18), true, half_w - T.px(4), vm.is_fav and Draw.WHITE or Draw.BLACK) },
         ui.box{ w = half_w, h = btn_h, border = T.BORDER, radius = T.px(3), bg = Draw.WHITE,
-            align = "center", valign = "center", on_tap = actions.go_back,
-            child = stext(font_file, t("btn_back"), T.fpx(18), true, half_w - T.px(4), Draw.BLACK) },
+            align = "center", valign = "center", on_tap = actions.open_favs,
+            child = stext(font_file, t("btn_favs"), T.fpx(18), true, half_w - T.px(4), Draw.BLACK) },
         ui.box{ w = half_w, h = btn_h, border = T.BORDER, radius = T.px(3), bg = Draw.BLACK,
-            align = "center", valign = "center", on_tap = actions.toggle_overlay,
-            child = stext(font_file, t("btn_hide"), T.fpx(18), true, half_w - T.px(4), Draw.WHITE) },
+            align = "center", valign = "center", on_tap = actions.go_back,
+            child = stext(font_file, t("btn_back"), T.fpx(18), true, half_w - T.px(4), Draw.WHITE) },
     }, T.px(6))
 
     local overlay = ui.box{
@@ -546,6 +554,36 @@ function M.screen(ctx, box, vm, actions, overlay_open)
     }
     layers[#layers + 1] = { widget = overlay, x = T.px(12), y = h - ov_h - T.px(12) }
     return { body = layers, no_header = true, fullscreen = true }
+end
+
+function M.favorites_screen(ctx, box, favs, on_pick)
+    local ui = ctx.ui
+    local t = ctx.i18n.t
+    if not favs or #favs == 0 then
+        return {
+            title = t("favs_title"),
+            meta = "0",
+            body = ui.box{
+                w = box.w, h = box.h, align = "center", valign = "center",
+                child = ui.textbox(t("favs_empty"), T.FONT_BODY, box.w - T.px(24), nil, false, Draw.BLACK, "center"),
+            },
+        }
+    end
+    local rows = {}
+    for _, f in ipairs(favs) do
+        local preview = f.content and f.content[1] or ""
+        rows[#rows + 1] = {
+            title = f.title or "無題",
+            sub = (f.dynasty and f.dynasty ~= "" and (f.dynasty .. "　") or "") .. (f.author or "") .. " · " .. preview,
+            right = f.kind == "ci" and "詞" or "詩",
+            on_tap = function() on_pick(f) end,
+        }
+    end
+    return {
+        title = t("favs_title"),
+        meta = tostring(#favs),
+        body = ui.rows(box, rows),
+    }
 end
 
 return M
