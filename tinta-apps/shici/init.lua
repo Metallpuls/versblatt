@@ -137,6 +137,10 @@ return {
                     overlay_open = not overlay_open
                     ctx.redraw()
                 end,
+                go_back = function()
+                    overlay_open = false
+                    ctx.back()
+                end,
             }, overlay_open)
         end,
     },

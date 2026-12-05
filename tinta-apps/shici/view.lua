@@ -154,10 +154,14 @@ local function vcol_verse(font_file, tokens, font_sz, cell_w, cell_h, fg, bg)
             local box = Draw.box{ w = cell_w, h = cell_h, align = "center", valign = "center", child = main_w }
             local jw, slot_s = judou_widget(font_file, tok.punct, font_sz, fg, bg)
             layers[#layers + 1] = { widget = box, x = 0, y = 0 }
+            -- Anchor 句讀 to the character's bottom-right corner (not the column edge!)
+            local char_right = math.floor((cell_w + font_sz) / 2)
+            local jx = math.min(cell_w - slot_s, math.max(0, char_right - math.floor(slot_s * 0.35)))
+            local jy = math.max(0, cell_h - math.floor(slot_s * 0.85))
             layers[#layers + 1] = {
                 widget = jw,
-                x = math.max(0, cell_w - slot_s + T.px(1)),
-                y = math.max(0, cell_h - slot_s + T.px(2)),
+                x = jx,
+                y = jy,
             }
             items[#items + 1] = layers
         else
@@ -477,7 +481,8 @@ end
 function M.screen(ctx, box, vm, actions, overlay_open)
     local ui = ctx.ui
     local t = ctx.i18n.t
-    local w, h = box.w, box.h
+    local w = box.full_w or box.w
+    local h = box.full_h or box.h
     local font_file = vm.font_file
 
     local main_card
@@ -501,7 +506,7 @@ function M.screen(ctx, box, vm, actions, overlay_open)
     end
 
     if not overlay_open then
-        return { body = main_card, no_header = true }
+        return { body = main_card, no_header = true, fullscreen = true }
     end
 
     -- Floating touch-triggered bottom control bar
@@ -509,10 +514,10 @@ function M.screen(ctx, box, vm, actions, overlay_open)
     layers[#layers + 1] = { widget = main_card, x = 0, y = 0 }
 
     local ov_w = w - T.px(24)
-    local ov_h = T.px(74)
-    local btn_w = math.floor((ov_w - T.px(20) - T.px(18)) / 4)
-    local btn_h = T.px(50)
-    local btns = ui.hstack({
+    local ov_h = T.px(116)
+    local btn_w = math.floor((ov_w - T.px(20) - T.px(12)) / 3)
+    local btn_h = T.px(44)
+    local row1 = ui.hstack({
         ui.box{ w = btn_w, h = btn_h, border = T.BORDER, radius = T.px(3), bg = Draw.WHITE,
             align = "center", valign = "center", on_tap = actions.reroll,
             child = stext(font_file, t("btn_reroll"), T.fpx(18), true, btn_w - T.px(4), Draw.BLACK) },
@@ -522,19 +527,25 @@ function M.screen(ctx, box, vm, actions, overlay_open)
         ui.box{ w = btn_w, h = btn_h, border = T.BORDER, radius = T.px(3), bg = Draw.WHITE,
             align = "center", valign = "center", on_tap = actions.cycle_font,
             child = stext(font_file, vm.font_label or "字體", T.fpx(18), true, btn_w - T.px(4), Draw.BLACK) },
-        ui.box{ w = btn_w, h = btn_h, border = T.BORDER, radius = T.px(3), bg = Draw.BLACK,
+    }, T.px(6))
+    local half_w = math.floor((ov_w - T.px(20) - T.px(6)) / 2)
+    local row2 = ui.hstack({
+        ui.box{ w = half_w, h = btn_h, border = T.BORDER, radius = T.px(3), bg = Draw.WHITE,
+            align = "center", valign = "center", on_tap = actions.go_back,
+            child = stext(font_file, t("btn_back"), T.fpx(18), true, half_w - T.px(4), Draw.BLACK) },
+        ui.box{ w = half_w, h = btn_h, border = T.BORDER, radius = T.px(3), bg = Draw.BLACK,
             align = "center", valign = "center", on_tap = actions.toggle_overlay,
-            child = stext(font_file, t("btn_hide"), T.fpx(18), true, btn_w - T.px(4), Draw.WHITE) },
+            child = stext(font_file, t("btn_hide"), T.fpx(18), true, half_w - T.px(4), Draw.WHITE) },
     }, T.px(6))
 
     local overlay = ui.box{
         w = ov_w, h = ov_h,
         bg = Draw.WHITE, border = T.BORDER, border_color = Draw.BLACK, radius = T.px(6),
         align = "center", valign = "center",
-        child = btns,
+        child = ui.vstack({ row1, row2 }, T.px(6), "center"),
     }
     layers[#layers + 1] = { widget = overlay, x = T.px(12), y = h - ov_h - T.px(12) }
-    return { body = layers, no_header = true }
+    return { body = layers, no_header = true, fullscreen = true }
 end
 
 return M
