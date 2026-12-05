@@ -340,14 +340,24 @@ local function build_book_frame(ctx, w, h, vm, fg, bg, is_large)
         local title_cell = math.min(title_sz + T.px(6), math.floor(avail_title_h / math.max(1, #t_chars)))
         title_block = vcol_plain(font_file, t_chars, title_sz, title_w - T.px(8), title_cell, true, fg, T.px(1))
     else
-        -- Long title -> split into 2 vertical columns (right-to-left)
+        -- Long title -> prefer splitting at '·' so 詞牌 and 副題 stay intact on separate columns
         title_w = is_large and T.px(90) or T.px(68)
-        local mid = math.ceil(#t_chars / 2)
+        local dot_pos = nil
+        for i, ch in ipairs(t_chars) do
+            if ch == "·" then dot_pos = i; break end
+        end
         local c1, c2 = {}, {}
-        for k = 1, mid do c1[#c1 + 1] = t_chars[k] end
-        for k = mid + 1, #t_chars do c2[#c2 + 1] = t_chars[k] end
-        local title_sz = is_large and (mid <= 8 and T.fpx(25) or T.fpx(21)) or T.fpx(18)
-        local title_cell = math.min(title_sz + T.px(4), math.floor(avail_title_h / math.max(1, mid)))
+        if dot_pos and dot_pos > 1 and dot_pos < #t_chars then
+            for k = 1, dot_pos - 1 do c1[#c1 + 1] = t_chars[k] end
+            for k = dot_pos + 1, #t_chars do c2[#c2 + 1] = t_chars[k] end
+        else
+            local mid = math.ceil(#t_chars / 2)
+            for k = 1, mid do c1[#c1 + 1] = t_chars[k] end
+            for k = mid + 1, #t_chars do c2[#c2 + 1] = t_chars[k] end
+        end
+        local max_c = math.max(#c1, #c2)
+        local title_sz = is_large and (max_c <= 8 and T.fpx(25) or T.fpx(21)) or T.fpx(18)
+        local title_cell = math.min(title_sz + T.px(4), math.floor(avail_title_h / math.max(1, max_c)))
         local col_w_t = title_sz + T.px(8)
         local w1 = ui.box{ w = col_w_t, h = avail_title_h, valign = "top",
             child = vcol_plain(font_file, c1, title_sz, col_w_t, title_cell, true, fg, 0) }
@@ -406,14 +416,11 @@ local function build_book_frame(ctx, w, h, vm, fg, bg, is_large)
     local body_parts = { ui.fill(rule_w, inner_h, vm.inv) }
     for idx = n_cols, 1, -1 do
         local col_widget = vcol_verse(font_file, cols[idx], font_sz, col_w, cell_h, fg, bg)
-        local ch = col_widget:getSize().h
-        local rem_v = math.max(0, inner_h - ch)
-        local pad_t = math.max(top_margin, math.floor(rem_v * 0.48))
         body_parts[#body_parts + 1] = ui.box{
             w = col_w, h = inner_h,
             align = "center",
             valign = "top",
-            child = ui.vstack({ ui.space(col_w, pad_t), col_widget }, 0, "center"),
+            child = ui.vstack({ ui.space(col_w, top_margin), col_widget }, 0, "center"),
         }
         body_parts[#body_parts + 1] = ui.fill(rule_w, inner_h, vm.inv)
     end
