@@ -219,9 +219,8 @@ local function build_body_cols(vm, max_chars_per_col)
     local total_tokens = 0
     for _, l in ipairs(lines) do total_tokens = total_tokens + #tokenize_with_punct(l) end
 
-    -- 1. Very short poems / short ci (<= 44 chars, e.g. 絕句 & 短小令):
-    --    split at every clause punctuation so each clause gets its own column (4-6 cols)
-    if total_tokens <= 44 and #lines ~= 4 then
+    -- 1. Ultra-short poems (<= 36 chars, e.g. 五絕/七絕): 1 clause per column -> 4 cols
+    if total_tokens <= 36 and #lines ~= 4 then
         local cols = {}
         for _, l in ipairs(lines) do
             local buf = {}
@@ -263,8 +262,13 @@ local function build_body_cols(vm, max_chars_per_col)
         return cols, false
     end
 
-    -- 4. Longer ci / ancient poems: flow at up to 16 chars/col, breaking at sentence/comma boundaries
-    local cap = math.min(max_chars_per_col, 16)
+    -- 4. Short ci / Shijing (37..58 chars): cap 11 chars/col so 2-3 char phrases merge cleanly
+    if total_tokens <= 58 then
+        return build_ci_cols(lines, 11), false
+    end
+
+    -- 5. Longer ci / ancient poems: flow at up to 15 chars/col
+    local cap = math.min(max_chars_per_col, 15)
     return build_ci_cols(lines, cap), true
 end
 
