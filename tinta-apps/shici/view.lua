@@ -372,34 +372,48 @@ local function build_book_frame(ctx, w, h, vm, fg, bg, is_large)
     local max_len = 1
     for _, c in ipairs(cols) do if #c > max_len then max_len = #c end end
 
-    local font_sz
-    if is_long then
-        font_sz = is_large and (#cols > 7 and T.fpx(23) or T.fpx(26)) or T.fpx(19)
-    elseif max_len <= 7 then
-        font_sz = is_large and T.fpx(40) or T.fpx(28)
-    elseif max_len <= 12 then
-        font_sz = is_large and T.fpx(32) or T.fpx(24)
-    else
-        font_sz = is_large and T.fpx(26) or T.fpx(20)
-    end
-    local cell_h = font_sz + (is_long and T.px(5) or (max_len <= 7 and T.px(14) or T.px(7)))
-    if max_len * cell_h > inner_h - T.px(24) then
-        cell_h = math.max(font_sz + T.px(2), math.floor((inner_h - T.px(24)) / max_len))
-    end
-
     local n_cols = math.max(1, #cols)
     local rule_w = T.px1(1)
     local col_w = math.max(T.px(26), math.floor((avail_body_w - (n_cols + 1) * rule_w) / n_cols))
 
+    -- Pick font size from actual max_len per column (never shrink unnecessarily for is_long!)
+    local font_sz
+    if max_len <= 7 then
+        font_sz = is_large and T.fpx(40) or T.fpx(28)
+    elseif max_len <= 10 then
+        font_sz = is_large and T.fpx(34) or T.fpx(24)
+    elseif max_len <= 13 then
+        font_sz = is_large and T.fpx(29) or T.fpx(21)
+    else
+        font_sz = is_large and T.fpx(26) or T.fpx(19)
+    end
+    -- Ensure font fits comfortably inside column width
+    local max_by_w = math.max(T.fpx(18), col_w - T.px(8))
+    if font_sz > max_by_w then font_sz = max_by_w end
+
+    local top_margin = T.px(20)
+    local bot_margin = T.px(16)
+    local avail_v = inner_h - top_margin - bot_margin
+    -- Expand cell_h gently to fill vertical space without over-stretching
+    local ideal_cell = math.floor(avail_v * 0.86 / max_len)
+    local min_cell = font_sz + T.px(4)
+    local max_cell = font_sz + T.px(16)
+    local cell_h = math.max(min_cell, math.min(max_cell, ideal_cell))
+    if max_len * cell_h > avail_v then
+        cell_h = math.max(font_sz + T.px(2), math.floor(avail_v / max_len))
+    end
+
     local body_parts = { ui.fill(rule_w, inner_h, vm.inv) }
     for idx = n_cols, 1, -1 do
         local col_widget = vcol_verse(font_file, cols[idx], font_sz, col_w, cell_h, fg, bg)
+        local ch = col_widget:getSize().h
+        local rem_v = math.max(0, inner_h - ch)
+        local pad_t = math.max(top_margin, math.floor(rem_v * 0.48))
         body_parts[#body_parts + 1] = ui.box{
             w = col_w, h = inner_h,
             align = "center",
-            valign = is_long and "top" or "center",
-            pad_y = is_long and T.px(16) or 0,
-            child = col_widget,
+            valign = "top",
+            child = ui.vstack({ ui.space(col_w, pad_t), col_widget }, 0, "center"),
         }
         body_parts[#body_parts + 1] = ui.fill(rule_w, inner_h, vm.inv)
     end
