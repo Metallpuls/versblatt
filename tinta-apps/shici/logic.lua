@@ -234,11 +234,16 @@ function M.clean_title(title)
     if type(title) ~= "string" or title == "" then return "無題" end
     local norm = title:gsub("・", "·")
     local parts = {}
-    for seg in norm:gmatch("[^·]+") do
+    local pos = 1
+    while pos <= #norm do
+        local s_idx, e_idx = norm:find("·", pos, true)
+        local seg = s_idx and norm:sub(pos, s_idx - 1) or norm:sub(pos)
         local s = seg:gsub("^%s+", ""):gsub("%s+$", "")
         if s ~= "" and parts[#parts] ~= s then
             parts[#parts + 1] = s
         end
+        if not s_idx then break end
+        pos = e_idx + 1
     end
     if #parts == 0 then return "無題" end
     return table.concat(parts, "·")
