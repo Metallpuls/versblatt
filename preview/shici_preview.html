@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Versblatt · 墨箋 — Kindle 8 (600×800) 沉浸全屏版</title>
+<style>
+  @font-face {
+    font-family: "IMing";
+    src: url("fonts/I.Ming-8.10.ttf") format("truetype");
+    font-weight: normal;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: "Huiwen";
+    src: url("fonts/Huiwenmincho-improved.ttf") format("truetype");
+    font-weight: normal;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: "NotoSerifTC";
+    src: url("fonts/NotoSerifCJKtc-Regular.otf") format("opentype");
+    font-weight: normal;
+    font-style: normal;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #eceae4;
+    color: #111;
+    font-family: -apple-system, BlinkMacSystemFont, "Noto Sans CJK TC", sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 16px 36px;
+    gap: 14px;
+  }
+
+  .header-brand {
+    text-align: center;
+  }
+  .header-brand h1 {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+  .header-brand p {
+    font-size: 13px;
+    color: #555;
+    margin-top: 4px;
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    max-width: 780px;
+  }
+  .sep { width: 10px; }
+  .controls button {
+    padding: 7px 12px;
+    border: 1.5px solid #222;
+    background: #fff;
+    color: #111;
+    border-radius: 6px;
+    font-size: 13px;
+    cursor: pointer;
+    font-weight: 500;
+  }
+  .controls button.active { background: #111; color: #fff; }
+
+  .kindle-bezel {
+    background: #1b1b1b;
+    padding: 28px 24px 48px;
+    border-radius: 18px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+  }
+  .kindle-screen {
+    width: 600px;
+    height: 800px;
+    background: #f5f4ef;
+    color: #000;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid #444;
+    position: relative;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .ming { font-family: var(--book-font, "IMing"), serif; }
+
+  /* 真正全屏：整個 600×800 只有書頁本身 */
+  .fullscreen-pad {
+    flex: 1;
+    padding: 16px 14px 14px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  /* 雙線版框 */
+  .book-outer {
+    flex: 1;
+    border: 2.5px solid #000;
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .book-inner {
+    flex: 1;
+    border: 1px solid #000;
+    display: flex;
+    flex-direction: row-reverse; /* 右起左行 */
+    min-height: 0;
+  }
+
+  .col-slot {
+    border-left: 1px solid #000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .col-slot:last-child { border-left: none; }
+
+  /* 右側題目與作者欄：固定預留作者區，長標題自動折成雙欄，絕不擠出邊界 */
+  .col-title {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    padding: 24px 8px 20px;
+    gap: 16px;
+  }
+  .title-cols-wrap {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: flex-start;
+    gap: 6px;
+    flex: 1;
+    min-height: 0;
+  }
+  .v-title-col {
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    font-weight: 700;
+    letter-spacing: 4px;
+    line-height: 1.25;
+  }
+  .v-author-box {
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    flex-shrink: 0;
+    padding-top: 8px;
+  }
+  .dynasty-tag {
+    font-size: 22px;
+    letter-spacing: 3px;
+  }
+  .author-name {
+    font-size: 22px;
+    letter-spacing: 3px;
+  }
+
+  /* 正文烏絲欄 */
+  .col-verse {
+    flex: 1;
+    padding: 20px 2px 16px;
+    justify-content: center;
+  }
+  .verse-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .char-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  /* 古籍句讀：所有標點統一置於完全相同的字間右下角槽位，大小與位置 100% 一致 */
+  .judou-slot {
+    position: absolute;
+    right: -0.32em;
+    bottom: -0.18em;
+    width: 0.48em;
+    height: 0.48em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .judou-slot svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .judou-comma-text {
+    font-family: "STFangsong", "FangSong", "Songti TC", "IMing", serif;
+    font-size: 0.48em;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform: translate(0.15em, -0.15em);
+  }
+
+  /* 左欄：農曆月 + 印章 */
+  .col-left {
+    width: 56px;
+    flex-shrink: 0;
+    justify-content: space-between;
+    padding: 22px 4px;
+  }
+  .v-ym {
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    font-size: 19px;
+    letter-spacing: 3px;
+  }
+  .v-seal {
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    background: #000;
+    color: #f5f4ef;
+    padding: 10px 5px;
+    border-radius: 2px;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 4px;
+  }
+
+  /* 觸摸屏幕才出現的浮動控制條 */
+  .touch-overlay {
+    position: absolute;
+    left: 20px;
+    right: 20px;
+    bottom: 22px;
+    background: #f5f4ef;
+    border: 2px solid #000;
+    border-radius: 6px;
+    padding: 10px;
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+    z-index: 10;
+  }
+  .touch-overlay.visible {
+    display: flex;
+  }
+  .overlay-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 16px;
+    padding: 0 4px 6px;
+    border-bottom: 1px solid #000;
+  }
+  .overlay-btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+  }
+  .overlay-btn {
+    height: 48px;
+    border: 1.5px solid #000;
+    border-radius: 4px;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .overlay-btn:active {
+    background: #000;
+    color: #fff;
+  }
+
+  .caption { font-size: 13px; color: #555; }
+</style>
+</head>
+<body>
+  <div class="header-brand">
+    <h1>Versblatt · 墨箋</h1>
+    <p>點擊下方 Kindle 螢幕任意位置，可喚出 / 隱藏底部操作欄</p>
+  </div>
+
+  <div class="controls" id="poem-controls">
+    <button class="active" onclick="setPoem(0, this)">長標題測試（戴叔倫）</button>
+    <button onclick="setPoem(1, this)">長標題五律（觀瀾閣）</button>
+    <button onclick="setPoem(2, this)">長調宋詞（齊天樂）</button>
+    <button onclick="setPoem(3, this)">經典七絕（楓橋夜泊）</button>
+  </div>
+  <div class="controls" id="font-controls">
+    <button class="active" onclick="setFont('IMing', '一點明體', this)">字體：一點明體</button>
+    <button onclick="setFont('Huiwen', '匯文明朝體', this)">字體：匯文明朝體</button>
+    <button onclick="setFont('NotoSerifTC', '思源宋體', this)">字體：思源宋體</button>
+  </div>
+
+  <div class="kindle-bezel">
+    <div class="kindle-screen" id="screen" onclick="toggleOverlay(event)"></div>
+  </div>
+  <div class="caption">修復：1) 古籍句讀圓點/圈點不佔格不折行 2) 長標題自動雙欄，作者永不出界 3) 純淨全屏 + 觸屏喚出菜單</div>
+
+<script>
+const POEMS = [
+  {
+    kind: "poem", tag: "朝詩", ym: "十月",
+    title: "揚州道宮安下制幹失行過訪賦贈",
+    dynasty: "唐", author: "戴叔倫",
+    cols: [
+      "道院羣僊集，高軒二妙來。",
+      "文章清氣足，談笑老懷開。",
+      "落木三秋晚，黃花九日催。",
+      "何當陪勝踐，共把蟹螯杯。"
+    ]
+  },
+  {
+    kind: "poem", tag: "朝詩", ym: "十月",
+    title: "觀瀾閣",
+    dynasty: "宋", author: "項安世",
+    cols: [
+      "先生高閣水之濱，一禿翁從衆主人。",
+      "欲說觀瀾先自愧，況逢收潦更難陳。",
+      "霜餘過瀨聲逾急，日落浮霫景轉新。",
+      "千里滔滔春不斷，陶潛曾點是知津。"
+    ]
+  },
+  {
+    kind: "ci", tag: "暮詞", ym: "十月",
+    title: "齊天樂",
+    dynasty: "宋", author: "吳文英",
+    stanzas: [
+      "新煙初試花如夢，疑收楚峯殘雨。茂苑人歸，秦樓燕宿，同借天涯為旅。遊情最苦。早柔綠迷津，亂莎荒圃。數樹梨花，晚風吹墮半汀鷺。",
+      "流紅江上去遠，翠尊曾共醉，雲外別墅。澹月鞦韆，幽香巷陌，愁結傷春深處。聽歌看舞。駐不得當時，柳蠻櫻素。睡起懨懨，洞簫誰院宇。"
+    ]
+  },
+  {
+    kind: "poem", tag: "朝詩", ym: "十月",
+    title: "楓橋夜泊",
+    dynasty: "唐", author: "張繼",
+    cols: ["月落烏啼霜滿天，", "江楓漁火對愁眠。", "姑蘇城外寒山寺，", "夜半鐘聲到客船。"]
+  }
+];
+
+const PUNCTS = new Set(["，", "。", "、", "？", "！", "；", "："]);
+let currentPoem = 0;
+let overlayVisible = false;
+
+const FONTS = [
+  { key: "IMing", label: "一點明體" },
+  { key: "Huiwen", label: "匯文明朝體" },
+  { key: "NotoSerifTC", label: "思源宋體" }
+];
+let currentFontIdx = 0;
+
+function setFont(fontKey, label, btn) {
+  currentFontIdx = FONTS.findIndex(f => f.key === fontKey);
+  document.documentElement.style.setProperty("--book-font", `"${fontKey}"`);
+  document.querySelectorAll("#font-controls button").forEach(b => b.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  render();
+}
+
+function cycleFont(e) {
+  e.stopPropagation();
+  currentFontIdx = (currentFontIdx + 1) % FONTS.length;
+  const f = FONTS[currentFontIdx];
+  document.documentElement.style.setProperty("--book-font", `"${f.key}"`);
+  const btns = document.querySelectorAll("#font-controls button");
+  btns.forEach((b, i) => b.classList.toggle("active", i === currentFontIdx));
+  render();
+}
+
+function setPoem(idx, btn) {
+  currentPoem = idx;
+  document.querySelectorAll("#poem-controls button").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  render();
+}
+
+function toggleOverlay(e) {
+  if (e.target.closest(".touch-overlay")) return;
+  overlayVisible = !overlayVisible;
+  const ov = document.getElementById("overlay");
+  if (ov) ov.classList.toggle("visible", overlayVisible);
+}
+
+function nextPoem(e) {
+  e.stopPropagation();
+  currentPoem = (currentPoem + 1) % POEMS.length;
+  render();
+}
+
+function tokenizeWithPunct(str) {
+  const chars = Array.from(str);
+  const tokens = [];
+  for (const ch of chars) {
+    if (PUNCTS.has(ch) && tokens.length > 0) {
+      tokens[tokens.length - 1].punct = ch;
+    } else {
+      tokens.push({ ch, punct: null });
+    }
+  }
+  return tokens;
+}
+
+// 智能按句斷欄，避免出現「旅。」「處。」這種1~2字孤立殘欄
+function buildCiCols(stanzas, maxPerCol) {
+  const cols = [];
+  for (const stanza of stanzas) {
+    // 先按句號/問號/感嘆號切成完整句子
+    const sentences = stanza.split(/(?<=[。？！])/).filter(Boolean);
+    let current = [];
+    for (const sent of sentences) {
+      const toks = tokenizeWithPunct(sent);
+      if (current.length > 0 && current.length + toks.length > maxPerCol) {
+        cols.push(current);
+        current = [];
+      }
+      if (toks.length <= maxPerCol) {
+        current = current.concat(toks);
+      } else {
+        // 單句超過 maxPerCol 時，優先在逗號處拆
+        const clauses = sent.split(/(?<=[，；])/).filter(Boolean);
+        for (const cl of clauses) {
+          const ctoks = tokenizeWithPunct(cl);
+          if (current.length > 0 && current.length + ctoks.length > maxPerCol) {
+            cols.push(current);
+            current = [];
+          }
+          current = current.concat(ctoks);
+        }
+      }
+    }
+    if (current.length > 0) cols.push(current);
+  }
+  return cols;
+}
+
+function renderPunct(p) {
+  if (!p) return "";
+  if (p === "。") {
+    return `<span class="judou-slot"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="none" stroke="#000" stroke-width="2.1"/></svg></span>`;
+  }
+  if (p === "，" || p === "、" || p === "；") {
+    return `<span class="judou-slot"><svg viewBox="0 0 16 16"><circle cx="8.2" cy="6" r="3.5" fill="#000"/><path d="M 11.7 6 C 11.7 10.2 8.9 13.1 5.0 14.3 C 7.2 12.2 8.3 10.2 8.5 8.5 Z" fill="#000"/></svg></span>`;
+  }
+  return `<span class="judou-slot"><span class="judou-comma-text">${p}</span></span>`;
+}
+
+function render() {
+  const p = POEMS[currentPoem];
+  const el = document.getElementById("screen");
+
+  // 標題自適應：超過 8 字自動折成兩欄並微縮字號，確保作者永遠完整顯示
+  const titleChars = Array.from(p.title);
+  let titleColsHtml = "";
+  let titleColW = 74;
+  if (titleChars.length <= 8) {
+    const tSz = titleChars.length <= 5 ? 38 : 32;
+    titleColsHtml = `<div class="v-title-col ming" style="font-size:${tSz}px;">${p.title}</div>`;
+  } else {
+    titleColW = 94;
+    const mid = Math.ceil(titleChars.length / 2);
+    const col1 = titleChars.slice(0, mid).join("");
+    const col2 = titleChars.slice(mid).join("");
+    const tSz = mid <= 8 ? 26 : 22;
+    titleColsHtml = `
+      <div class="v-title-col ming" style="font-size:${tSz}px;">${col1}</div>
+      <div class="v-title-col ming" style="font-size:${tSz}px;">${col2}</div>`;
+  }
+
+  let cols, isLong;
+  if (p.stanzas) {
+    cols = buildCiCols(p.stanzas, 16);
+    isLong = true;
+  } else {
+    cols = p.cols.map(tokenizeWithPunct);
+    isLong = false;
+  }
+
+  const maxLen = Math.max(...cols.map(c => c.length));
+  const fontSz = isLong ? (cols.length > 7 ? 24 : 27) : (maxLen <= 7 ? 42 : (maxLen <= 12 ? 33 : 27));
+  const cellH = isLong ? fontSz + 6 : (maxLen <= 7 ? fontSz + 18 : (maxLen <= 12 ? fontSz + 8 : fontSz + 5));
+
+  const verseCols = cols.map(tokens => `
+    <div class="col-slot col-verse" style="${isLong ? 'justify-content:flex-start; padding-top:24px;' : ''}">
+      <div class="verse-col ming" style="font-size:${fontSz}px;">
+        ${tokens.map(t => `
+          <div class="char-cell" style="height:${cellH}px; width:${fontSz + 8}px;">
+            ${t.ch}${renderPunct(t.punct)}
+          </div>`).join("")}
+      </div>
+    </div>`).join("");
+
+  el.innerHTML = `
+    <div class="fullscreen-pad">
+      <div class="book-outer">
+        <div class="book-inner">
+          <div class="col-slot col-title" style="width:${titleColW}px;">
+            <div class="title-cols-wrap">${titleColsHtml}</div>
+            <div class="v-author-box ming">
+              <span class="dynasty-tag">${p.dynasty}</span>
+              <span class="author-name">${p.author}</span>
+            </div>
+          </div>
+          ${verseCols}
+          <div class="col-slot col-left">
+            <div class="v-ym ming">${p.ym}</div>
+            <div class="v-seal ming">${p.tag}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="touch-overlay ${overlayVisible ? 'visible' : ''}" id="overlay">
+      <div class="overlay-top">
+        <span><strong>Versblatt · 墨箋</strong></span>
+        <span>點擊空白處隱藏此欄</span>
+      </div>
+      <div class="overlay-btns" style="grid-template-columns: repeat(4, 1fr);">
+        <div class="overlay-btn ming" onclick="nextPoem(event)">換一首</div>
+        <div class="overlay-btn ming" onclick="nextPoem(event)">切換詩詞</div>
+        <div class="overlay-btn ming" onclick="cycleFont(event)">${FONTS[currentFontIdx].label}</div>
+        <div class="overlay-btn ming" onclick="toggleOverlay(event)">返回</div>
+      </div>
+    </div>`;
+}
+render();
+</script>
+</body>
+</html>
