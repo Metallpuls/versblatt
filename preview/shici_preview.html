@@ -454,13 +454,7 @@ function buildCiCols(stanzas, maxPerCol) {
 
 function renderPunct(p) {
   if (!p) return "";
-  if (p === "。") {
-    return `<span class="judou-slot"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="none" stroke="#000" stroke-width="2.1"/></svg></span>`;
-  }
-  if (p === "，" || p === "、" || p === "；") {
-    return `<span class="judou-slot"><svg viewBox="0 0 16 16"><circle cx="8.2" cy="6" r="3.5" fill="#000"/><path d="M 11.7 6 C 11.7 10.2 8.9 13.1 5.0 14.3 C 7.2 12.2 8.3 10.2 8.5 8.5 Z" fill="#000"/></svg></span>`;
-  }
-  return `<span class="judou-slot"><span class="judou-comma-text">${p}</span></span>`;
+  return `<span class="judou-slot"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="none" stroke="#000" stroke-width="2.1"/></svg></span>`;
 }
 
 function render() {

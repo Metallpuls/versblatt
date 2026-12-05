@@ -120,28 +120,18 @@ function JudouComma:paintTo(bb, x, y)
     end
 end
 
--- Build a unified 句讀 mark inside a fixed bottom-right slot (large & consistent)
+-- Unified classical 圈點 (hollow circle) for all sentence/clause punctuation
 local function judou_widget(font_file, punct, font_sz, fg, bg)
-    local slot_s = math.max(T.px(12), math.floor(font_sz * 0.56))
-    if punct == "。" then
-        local ring_s = math.max(T.px(10), math.floor(slot_s * 0.78))
-        return Draw.box{
-            w = slot_s, h = slot_s, align = "center", valign = "center",
-            child = Draw.box{
-                w = ring_s, h = ring_s,
-                border = T.px1(2), border_color = fg,
-                radius = math.floor(ring_s / 2),
-                bg = bg,
-            },
-        }, slot_s
-    end
-    if punct == "，" or punct == "、" or punct == "；" then
-        return JudouComma:new{ size = slot_s, color = fg }, slot_s
-    end
-    local p_sz = math.max(T.px(14), math.floor(font_sz * 0.62))
+    local slot_s = math.max(T.px(12), math.floor(font_sz * 0.54))
+    local ring_s = math.max(T.px(10), math.floor(slot_s * 0.78))
     return Draw.box{
         w = slot_s, h = slot_s, align = "center", valign = "center",
-        child = stext(font_file, punct, p_sz, true, slot_s, fg),
+        child = Draw.box{
+            w = ring_s, h = ring_s,
+            border = T.px1(2), border_color = fg,
+            radius = math.floor(ring_s / 2),
+            bg = bg,
+        },
     }, slot_s
 end
 

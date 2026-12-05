@@ -230,6 +230,20 @@ function M.url_for(kind, base_url, attempt, filter_char, filter_author)
     return url
 end
 
+function M.clean_title(title)
+    if type(title) ~= "string" or title == "" then return "無題" end
+    local norm = title:gsub("・", "·")
+    local parts = {}
+    for seg in norm:gmatch("[^·]+") do
+        local s = seg:gsub("^%s+", ""):gsub("%s+$", "")
+        if s ~= "" and parts[#parts] ~= s then
+            parts[#parts + 1] = s
+        end
+    end
+    if #parts == 0 then return "無題" end
+    return table.concat(parts, "·")
+end
+
 function M.parse(body)
     if type(body) ~= "table" or type(body.data) ~= "table" then
         return nil, "bad_response"
@@ -253,7 +267,7 @@ function M.parse(body)
     local author = type(d.author) == "table" and type(d.author.name) == "string" and d.author.name or "佚名"
     local dynasty = type(d.dynasty) == "table" and type(d.dynasty.name) == "string" and d.dynasty.name or ""
     local type_name = type(d.type) == "table" and type(d.type.name) == "string" and d.type.name or ""
-    local title = type(d.title) == "string" and d.title ~= "" and d.title or "無題"
+    local title = M.clean_title(d.title)
     return {
         id = d.id,
         title = title,
@@ -366,7 +380,7 @@ function M.view_model(cached, now, tz_hours, font_key, favs)
     end
     return {
         empty = false,
-        title = cached.title or "無題",
+        title = M.clean_title(cached.title),
         content = cached.content,
         dynasty = cached.dynasty or "",
         author = cached.author or "佚名",
