@@ -283,12 +283,13 @@ function M.parse(body)
     }
 end
 
-function M.fallback_entry(kind, seed)
+function M.fallback_entry(kind, seed, list)
+    local src = (type(list) == "table" and #list > 0) and list or M.FALLBACK_POEMS
     local pool = {}
-    for _, item in ipairs(M.FALLBACK_POEMS) do
+    for _, item in ipairs(src) do
         if item.kind == kind then pool[#pool + 1] = item end
     end
-    if #pool == 0 then pool = M.FALLBACK_POEMS end
+    if #pool == 0 then pool = src end
     local idx = ((tonumber(seed) or 0) % #pool) + 1
     local p = pool[idx]
     return {

@@ -2,6 +2,8 @@
 local Logic = require("apps/shici/logic")
 local Strings = require("apps/shici/strings")
 local View = require("apps/shici/view")
+local ok_fb, Fallback = pcall(require, "apps/shici/fallback")
+if not ok_fb or type(Fallback) ~= "table" then Fallback = nil end
 
 local overlay_open = false
 
@@ -89,7 +91,7 @@ return {
         local info = Logic.slot_info(now, tz)
         if not ctx.net then
             if not cached then
-                save_and_notify(ctx, Logic.fallback_entry(info.kind, now), info.slot, info.kind, info.period, now, false)
+                save_and_notify(ctx, Logic.fallback_entry(info.kind, now, Fallback), info.slot, info.kind, info.period, now, false)
             end
             return done(false, "unreachable")
         end
@@ -98,7 +100,7 @@ return {
             ctx.settings:get("filter_char"), ctx.settings:get("filter_author"))
         if not entry then
             if not cached then
-                save_and_notify(ctx, Logic.fallback_entry(info.kind, now), info.slot, info.kind, info.period, now, false)
+                save_and_notify(ctx, Logic.fallback_entry(info.kind, now, Fallback), info.slot, info.kind, info.period, now, false)
             end
             return done(false, err)
         end
@@ -114,7 +116,7 @@ return {
         local cached = ctx.cache:get()
         if not cached then
             local info = Logic.slot_info(now, tz)
-            cached = Logic.fallback_entry(info.kind, now)
+            cached = Logic.fallback_entry(info.kind, now, Fallback)
         end
         local vm = Logic.view_model(cached, now, tz, fk, ctx.data:get("favorites"))
         return View.widget(ctx, size, box, vm)
@@ -128,7 +130,7 @@ return {
             local cached = ctx.cache:get()
             if not cached then
                 local info = Logic.slot_info(now, tz)
-                cached = Logic.fallback_entry(info.kind, now)
+                cached = Logic.fallback_entry(info.kind, now, Fallback)
                 save_and_notify(ctx, cached, info.slot, info.kind, info.period, now, false)
             end
             local favs = ctx.data:get("favorites") or {}
@@ -139,17 +141,17 @@ return {
                 local period = target_kind == "ci" and "pm" or "am"
                 if not ctx.net then
                     ctx.toast(ctx.i18n.t("net_err"))
-                    save_and_notify(ctx, Logic.fallback_entry(target_kind, now + math.random(1, 9)), info.slot, target_kind, period, now, false)
+                    save_and_notify(ctx, Logic.fallback_entry(target_kind, now + math.random(1, 99), Fallback), info.slot, target_kind, period, now, false)
                     overlay_open = false
                     ctx.redraw()
                     return
                 end
                 ctx.toast(ctx.i18n.t("loading"))
-                local entry, err = fetch_short_entry(ctx, target_kind, ctx.settings:get("url"), now + math.random(1, 9),
+                local entry, err = fetch_short_entry(ctx, target_kind, ctx.settings:get("url"), now + math.random(1, 99),
                     ctx.settings:get("filter_char"), ctx.settings:get("filter_author"))
                 if not entry then
                     ctx.toast(ctx.i18n.t("net_err"))
-                    entry = Logic.fallback_entry(target_kind, now + math.random(1, 9))
+                    entry = Logic.fallback_entry(target_kind, now + math.random(1, 99), Fallback)
                 end
                 save_and_notify(ctx, entry, info.slot, target_kind, period, now, false)
                 overlay_open = false
