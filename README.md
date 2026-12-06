@@ -1,3 +1,5 @@
+**中文** | [English](README.en.md)
+
 # Versblatt · 墨箋
 
 把老舊 Kindle 變成一張每日定時更新的古籍線裝詩詞墨水屏看板。  
