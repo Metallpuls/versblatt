@@ -25,7 +25,6 @@ A Tinta-for-KOReader app that turns an e-ink Kindle into a classical vertical-ty
 | **Tinta for KOReader** | [henriquefps/tinta-koreader](https://github.com/henriquefps/tinta-koreader) | 墨水屏桌面與休眠調度平台（App API v1） |
 | **KOReader** | [koreader/koreader](https://github.com/koreader/koreader) | 底層電子書閱讀器運行環境、字體與繪圖引擎 |
 | **Chinese Poetry API (詩泉)** | [palemoky/chinese-poetry-api](https://github.com/palemoky/chinese-poetry-api) | 提供繁體古詩詞 REST API（`https://poetry.palemoky.com`） |
-| **WinterBreak2** | [KindleModding/Winterbreak2](https://github.com/KindleModding/Winterbreak2) | Kindle 越獄方案 |
 
 ---
 
@@ -51,12 +50,32 @@ A Tinta-for-KOReader app that turns an e-ink Kindle into a classical vertical-ty
 
 ## 安裝方式 / Installation
 
-1. 確保 Kindle 已越獄並安裝 **KOReader** 與 **Tinta** 插件（`koreader/plugins/tinta.koplugin`）。
+1. 確保設備已安裝 **KOReader** 與 **Tinta** 插件（`koreader/plugins/tinta.koplugin`）。
 2. 將上述三款字體文件拷入 `koreader/fonts/`。
 3. 將本倉庫的 `tinta-apps/shici/` 整個目錄拷入 `koreader/tinta-apps/shici/`。
-4. *(可選，開啟 100% 純淨全屏與全屏休眠頁)* 將 `tinta-patch/screen.lua` 與 `tinta-patch/sleepscreen.lua` 覆蓋至 `koreader/plugins/tinta.koplugin/ui/`，並在 Tinta 休眠佈局中加入 `shici`。
-5. 建議在 Tinta 主頁關閉常駐 Wi-Fi（定時喚醒時 Tinta 會自動臨時連網刷新並隨即斷開），搭配 `idle_mode = battery` 與 `wake = schedule` 可獲得最佳續航。
-6. 重啟 KOReader，進入 **工具 → 更多工具 → Tinta** 即可使用 **Versblatt · 墨箋**。
+4. *(可選，開啟 100% 純淨全屏與全屏休眠頁)* 將 `tinta-patch/screen.lua` 與 `tinta-patch/sleepscreen.lua` 覆蓋至 `koreader/plugins/tinta.koplugin/ui/`。
+5. 重啟 KOReader，進入 **工具 → 更多工具 → Tinta** 即可看到 **Versblatt · 墨箋**。
+
+---
+
+## Tinta 推薦設置 / Recommended Tinta Settings
+
+為了獲得最接近紙質桌面擺件的省電與全屏體驗，建議在 Tinta 中進行以下設置：
+
+1. **導航與主頁（`System → General` / `Menu → Organize home`）**
+   - 語言建議選擇 `English`，導航模式選擇 **`Gestures only`**（隱藏底部按鈕欄，僅留極細手勢橫條）。
+   - 主頁可將 `Versblatt · 墨箋` 設為 **`4x4`**。
+2. **休眠與定時喚醒（`System → Sleep`）**
+   - **Sleep automatically**：選 **`on battery only`**（或 `always`），空閒 5 分鐘自動進入深度休眠（~4–5 mA）。
+   - **Refresh the screen**：選 **`by schedule`**（白天定時喚醒檢查更新，夜間 `23:00–07:30` 徹底免打擾休眠）。
+   - **休眠頁佈局**：在 `Sleep` 佈局中加入 **`shici`（Versblatt · 墨箋）**，搭配 `tinta-patch/sleepscreen.lua` 後，進入休眠即可自動以 `600×800` 全屏顯示當前詩詞。
+3. **Wi-Fi 省電設置（關鍵）**
+   - 平時在 Tinta 主頁／通知中心將常駐 **Wi-Fi 關閉**；Tinta 會在每天 **08:30** 與 **13:30** 跨時段喚醒時自動臨時打開 Wi-Fi 獲取新詩詞，刷新後隨即自動斷開繼續休眠。
+4. **墨箋個性化設置（`System → Apps → Versblatt · 墨箋`）**
+   - **Font**：選擇默認字體（一點明體 / 匯文明朝體 / 思源宋體，亦可於全屏頁輕觸螢幕即時切換）。
+   - **飛花令單字 / 指定詩人**：選填一個漢字（如 `月`、`雪`）或詩人名，留空則按預設 7 種體裁隨機推送。
+   - **Timezone (UTC+)**：默認 `8`（東八區，決定 08:30 朝詩與 13:30 暮詞切換時間）。
+   - **更新檢查間隔**：默認 `30 min`（同一個時段內不會重複替換當前詩詞）。
 
 ## License
 
