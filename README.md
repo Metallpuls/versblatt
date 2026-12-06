@@ -8,7 +8,7 @@ A Tinta-for-KOReader app that turns an e-ink Kindle into a classical vertical-ty
 ## 功能特色 / Features
 
 - **定時雙時段推送**：每天 **08:30** 推送「朝詩」（五/七言絕句、律詩、詩經短章），**13:30** 推送「暮詞」（宋詞短中調、五代詞），支持通過 Tinta 在休眠待機頁定時喚醒刷新。
-- **100% 純淨全屏與觸屏菜單**：配合 `tinta.koplugin/ui/screen.lua` 全屏補丁，隱藏頂部狀態欄、應用標題欄與底部導航欄，整塊 `600×800` 螢幕只留純粹書頁；輕觸螢幕任意處才彈出「換一首 / 切換詩詞 / 字體切換 / 收藏 / 墨箋集 / 返回主頁」浮動操作欄。
+- **100% 純淨全屏與休眠待機頁**：配合 `tinta-patch/screen.lua` 與 `tinta-patch/sleepscreen.lua` 補丁，無論是在應用全屏賞析頁還是進入系統休眠待機狀態，均隱藏頂部狀態欄、應用標題欄與底部導航欄，整塊 `600×800` 螢幕只留純粹書頁；賞析頁輕觸螢幕任意處才彈出浮動操作欄。
 - **古籍豎排烏絲欄**：右起左行豎排、雙線版框、全高烏絲欄格線、自動去重詞牌名（合併 `A·A·B` 為 `A·B`）、長標題自動折為雙欄防止作者出界、長詞按句智能斷欄。
 - **古籍圈點斷句**：所有逗號、問號、感嘆號與句號統一繪製為細邊空心小圓圈（`○`），緊貼上一字右下角，不獨立佔用字格與行距。
 - **農曆與二十四節氣**：左欄純 Lua 本地計算並顯示農曆月份與當前節氣（如 `十月 小雪`），搭配黑白印章（朝詩 / 暮詞）。
@@ -54,8 +54,9 @@ A Tinta-for-KOReader app that turns an e-ink Kindle into a classical vertical-ty
 1. 確保 Kindle 已越獄並安裝 **KOReader** 與 **Tinta** 插件（`koreader/plugins/tinta.koplugin`）。
 2. 將上述三款字體文件拷入 `koreader/fonts/`。
 3. 將本倉庫的 `tinta-apps/shici/` 整個目錄拷入 `koreader/tinta-apps/shici/`。
-4. *(可選，開啟 100% 純淨全屏)* 在 `tinta.koplugin/ui/screen.lua` 中支持 `res.fullscreen` 時隱藏狀態欄與導航欄。
-5. 重啟 KOReader，進入 **工具 → 更多工具 → Tinta** 即可使用 **Versblatt · 墨箋**。
+4. *(可選，開啟 100% 純淨全屏與全屏休眠頁)* 將 `tinta-patch/screen.lua` 與 `tinta-patch/sleepscreen.lua` 覆蓋至 `koreader/plugins/tinta.koplugin/ui/`，並在 Tinta 休眠佈局中加入 `shici`。
+5. 建議在 Tinta 主頁關閉常駐 Wi-Fi（定時喚醒時 Tinta 會自動臨時連網刷新並隨即斷開），搭配 `idle_mode = battery` 與 `wake = schedule` 可獲得最佳續航。
+6. 重啟 KOReader，進入 **工具 → 更多工具 → Tinta** 即可使用 **Versblatt · 墨箋**。
 
 ## License
 
