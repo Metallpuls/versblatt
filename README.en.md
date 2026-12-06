@@ -5,6 +5,10 @@
 Turn an old e-ink Kindle into a serene, scheduled classical Chinese poetry desk frame.  
 A Tinta-for-KOReader app featuring traditional vertical typesetting, lunar calendar & solar terms, offline curation, and a 100% pure full-screen sleep display.
 
+<p align="center">
+  <img src="docs/preview-kindle.jpg" width="380" alt="Versblatt · 墨箋 on Kindle 8">
+</p>
+
 ---
 
 ## Features

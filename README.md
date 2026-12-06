@@ -5,6 +5,10 @@
 把老舊 Kindle 變成一張每日定時更新的古籍線裝詩詞墨水屏看板。  
 A Tinta-for-KOReader app that turns an e-ink Kindle into a classical vertical-typeset Chinese poetry & *ci* frame.
 
+<p align="center">
+  <img src="docs/preview-kindle.jpg" width="380" alt="Versblatt · 墨箋 on Kindle 8">
+</p>
+
 ---
 
 ## 功能特色 / Features
